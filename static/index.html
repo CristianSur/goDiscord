@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
+<title>Claude Chat</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #FAF8F5;
+    --bg-secondary: #F0ECE5;
+    --bg-card: #FFFFFF;
+    --sidebar-bg: #1F1E1C;
+    --sidebar-hover: #2E2D2A;
+    --sidebar-active: #3D3B37;
+    --sidebar-text: #C9C4BC;
+    --sidebar-text-bright: #F0ECE5;
+    --accent: #C96442;
+    --accent-hover: #B55636;
+    --accent-light: #F5E6DE;
+    --text-primary: #1A1816;
+    --text-secondary: #756E66;
+    --text-muted: #A39E96;
+    --border: #E8E2DA;
+    --green: #10B981;
+    --green-light: #D1FAE5;
+    --red: #EF4444;
+    --red-light: #FEE2E2;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-full: 9999px;
+  }
+
+  html {
+    height: 100%;
+    height: 100dvh;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    height: 100%;
+    overflow: hidden;
+    position: fixed;
+    width: 100%;
+  }
+
+  .app {
+    display: flex;
+    height: 100%;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 260px;
+    min-width: 260px;
+    background: var(--sidebar-bg);
+    display: flex;
+    flex-direction: column;
+    color: var(--sidebar-text);
+  }
+
+  .sidebar-header {
+    padding: 20px 18px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sidebar-header .logo {
+    width: 32px;
+    height: 32px;
+    background: var(--accent);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .sidebar-header h1 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--sidebar-text-bright);
+    letter-spacing: -0.01em;
+  }
+
+  .channels-section {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 8px;
+  }
+
+  .channels-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 10px 8px;
+  }
+
+  .channels-header span {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  .channels-header button {
+    width: 22px;
+    height: 22px;
+    border: none;
+    background: rgba(255,255,255,0.08);
+    color: var(--sidebar-text);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+
+  .channels-header button:hover {
+    background: rgba(255,255,255,0.15);
+    color: var(--sidebar-text-bright);
+  }
+
+  .channel-item {
+    display: flex;
+    align-items: center;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.12s;
+    font-size: 14px;
+    gap: 6px;
+    position: relative;
+  }
+
+  .channel-item:hover { background: var(--sidebar-hover); }
+  .channel-item.active {
+    background: var(--sidebar-active);
+    color: var(--sidebar-text-bright);
+  }
+
+  .channel-item .hash {
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-right: 2px;
+  }
+
+  .channel-item .name { flex: 1; }
+
+  .channel-item .badges {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .badge {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: var(--radius-full);
+    font-weight: 600;
+  }
+
+  .badge-users {
+    background: rgba(255,255,255,0.08);
+    color: var(--sidebar-text);
+  }
+
+  .badge-call {
+    background: rgba(16,185,129,0.2);
+    color: #34D399;
+  }
+
+  /* User panel */
+  .user-panel {
+    padding: 12px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .user-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    background: rgba(255,255,255,0.04);
+  }
+
+  .user-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-full);
+    background: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .user-details { flex: 1; min-width: 0; }
+
+  .user-name-display {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sidebar-text-bright);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .user-status {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .edit-name-btn {
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    transition: color 0.15s;
+  }
+
+  .edit-name-btn:hover { color: var(--sidebar-text-bright); }
+
+  /* ── Main Content ── */
+  .main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* Channel header */
+  .channel-header {
+    height: 56px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-card);
+    flex-shrink: 0;
+  }
+
+  .channel-header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .channel-header-left .hash {
+    font-size: 20px;
+    font-weight: 300;
+    color: var(--text-muted);
+  }
+
+  .channel-header-left .name {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .channel-header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .call-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border: none;
+    border-radius: var(--radius-full);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .call-btn.join {
+    background: var(--green);
+    color: white;
+  }
+  .call-btn.join:hover { background: #0EA472; }
+
+  .call-btn.leave {
+    background: var(--red);
+    color: white;
+  }
+  .call-btn.leave:hover { background: #DC2626; }
+
+  .call-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--green);
+    font-weight: 500;
+  }
+
+  .call-indicator .dot {
+    width: 8px;
+    height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse-dot 2s infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .call-peers {
+    display: flex;
+  }
+
+  .call-peer-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--green-light);
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    border: 2px solid var(--bg-card);
+    margin-left: -4px;
+  }
+  .call-peer-avatar:first-child { margin-left: 0; }
+
+  .users-btn {
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 6px;
+    border-radius: var(--radius-sm);
+    font-size: 18px;
+    transition: color 0.15s;
+  }
+  .users-btn:hover { color: var(--text-primary); }
+  .users-btn.active { color: var(--accent); }
+
+  /* ── Content area ── */
+  .content-area {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* Messages */
+  .messages-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .messages::-webkit-scrollbar { width: 6px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 3px;
+  }
+
+  .msg {
+    display: flex;
+    gap: 12px;
+    padding: 6px 4px;
+    border-radius: var(--radius-md);
+    transition: background 0.1s;
+  }
+
+  .msg:hover { background: var(--bg-secondary); }
+
+  .msg-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-full);
+    background: var(--accent-light);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .msg-body { flex: 1; min-width: 0; }
+
+  .msg-header {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .msg-author {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .msg-time {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .msg-text {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-primary);
+    margin-top: 2px;
+    word-break: break-word;
+  }
+
+  .msg.compact { padding: 1px 4px 1px 52px; gap: 0; }
+  .msg.compact .msg-avatar { display: none; }
+  .msg.compact .msg-header { display: none; }
+  .msg.compact:hover .msg-compact-time { opacity: 1; }
+
+  .msg-compact-time {
+    position: absolute;
+    left: 4px;
+    font-size: 10px;
+    color: var(--text-muted);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .msg-system {
+    text-align: center;
+    padding: 4px 0;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .typing-indicator {
+    padding: 4px 20px 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  /* Message input */
+  .message-input-area {
+    padding: 0 20px 20px;
+    flex-shrink: 0;
+  }
+
+  .message-input-wrap {
+    display: flex;
+    align-items: flex-end;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .message-input-wrap:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(201,100,66,0.1);
+  }
+
+  .message-input-wrap textarea {
+    flex: 1;
+    border: none;
+    outline: none;
+    padding: 12px 16px;
+    font-size: 16px;
+    font-family: inherit;
+    resize: none;
+    max-height: 120px;
+    line-height: 1.5;
+    background: transparent;
+    color: var(--text-primary);
+    -webkit-appearance: none;
+    min-width: 0;
+  }
+
+  .message-input-wrap textarea::placeholder {
+    color: var(--text-muted);
+  }
+
+  .send-btn {
+    padding: 8px 12px;
+    margin: 4px;
+    border: none;
+    background: var(--accent);
+    color: white;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, transform 0.1s;
+    width: 36px;
+    height: 36px;
+  }
+
+  .send-btn:hover { background: var(--accent-hover); }
+  .send-btn:active { transform: scale(0.95); }
+  .send-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* ── Users panel ── */
+  .users-panel {
+    width: 220px;
+    border-left: 1px solid var(--border);
+    background: var(--bg-card);
+    padding: 16px;
+    overflow-y: auto;
+    display: none;
+  }
+
+  .users-panel.open { display: block; }
+
+  .users-panel h3 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+
+  .user-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+  }
+
+  .user-item-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-full);
+    background: var(--accent-light);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  .user-item-name {
+    font-size: 13px;
+    font-weight: 500;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .user-item-call-icon {
+    font-size: 12px;
+    color: var(--green);
+  }
+
+  /* ── Modals ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    padding: 24px;
+    min-width: 340px;
+    max-width: 420px;
+    transform: translateY(10px);
+    transition: transform 0.2s;
+  }
+
+  .modal-overlay.open .modal { transform: translateY(0); }
+
+  .modal h2 {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--text-primary);
+  }
+
+  .modal input[type="text"] {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+    color: var(--text-primary);
+    background: var(--bg-primary);
+  }
+
+  .modal input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(201,100,66,0.1);
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .modal-btn {
+    padding: 8px 18px;
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+
+  .modal-btn.cancel {
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+  }
+  .modal-btn.cancel:hover { background: var(--border); }
+
+  .modal-btn.confirm {
+    background: var(--accent);
+    color: white;
+  }
+  .modal-btn.confirm:hover { background: var(--accent-hover); }
+
+  /* ── Welcome / no channel ── */
+  .welcome {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    gap: 8px;
+    padding: 40px;
+    text-align: center;
+  }
+
+  .welcome-icon {
+    font-size: 48px;
+    margin-bottom: 8px;
+  }
+
+  .welcome h2 {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .welcome p {
+    font-size: 14px;
+    max-width: 320px;
+    line-height: 1.5;
+  }
+
+  /* ── Connection indicator ── */
+  .connection-bar {
+    padding: 6px 16px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    display: none;
+    flex-shrink: 0;
+  }
+
+  .connection-bar.disconnected {
+    display: block;
+    background: var(--red-light);
+    color: var(--red);
+  }
+
+  .connection-bar.reconnecting {
+    display: block;
+    background: #FEF3C7;
+    color: #D97706;
+  }
+
+  /* ── Mobile ── */
+  .mobile-header {
+    display: none;
+    height: 50px;
+    align-items: center;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card);
+  }
+
+  .menu-btn {
+    border: none;
+    background: none;
+    font-size: 22px;
+    cursor: pointer;
+    padding: 4px 8px;
+    color: var(--text-primary);
+  }
+
+  @media (max-width: 768px) {
+    .sidebar {
+      position: fixed;
+      left: -260px;
+      top: 0;
+      bottom: 0;
+      z-index: 50;
+      transition: left 0.25s ease;
+    }
+    .sidebar.open { left: 0; }
+    .mobile-header { display: flex; }
+    .users-panel { display: none !important; }
+    .sidebar-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.3);
+      z-index: 49;
+      display: none;
+    }
+    .sidebar-backdrop.open { display: block; }
+
+    .message-input-area {
+      padding: 0 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .message-input-wrap {
+      gap: 0;
+    }
+
+    .message-input-wrap textarea {
+      padding: 10px 8px;
+      font-size: 16px;
+    }
+
+    .send-btn {
+      flex-shrink: 0;
+    }
+
+    .messages {
+      padding: 10px 12px;
+    }
+
+    .channel-header {
+      padding: 0 12px;
+      height: 48px;
+    }
+
+    .modal {
+      min-width: 0;
+      width: calc(100vw - 32px);
+      max-width: 420px;
+    }
+  }
+
+  /* Scrollbar for sidebar */
+  .channels-section::-webkit-scrollbar { width: 4px; }
+  .channels-section::-webkit-scrollbar-track { background: transparent; }
+  .channels-section::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+  }
+
+  /* Remote audio container (hidden) */
+  #remote-audio { display: none; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Sidebar backdrop for mobile -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">C</div>
+      <h1>Claude Chat</h1>
+    </div>
+
+    <div class="channels-section">
+      <div class="channels-header">
+        <span>Channels</span>
+        <button id="createChannelBtn" title="Create channel">+</button>
+      </div>
+      <div id="channelList"></div>
+    </div>
+
+    <div class="user-panel">
+      <div class="user-card">
+        <div class="user-avatar" id="userAvatar">?</div>
+        <div class="user-details">
+          <div class="user-name-display" id="userNameDisplay">Connecting...</div>
+          <div class="user-status">Online</div>
+        </div>
+        <button class="edit-name-btn" id="editNameBtn" title="Edit name">&#9998;</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <div class="connection-bar" id="connectionBar"></div>
+
+    <div class="mobile-header">
+      <button class="menu-btn" id="menuBtn">&#9776;</button>
+    </div>
+
+    <!-- Welcome screen (before joining a channel) -->
+    <div class="welcome" id="welcomeScreen">
+      <div class="welcome-icon">&#128172;</div>
+      <h2>Welcome to Claude Chat</h2>
+      <p>Select a channel from the sidebar to start chatting, or create a new one.</p>
+    </div>
+
+    <!-- Channel view -->
+    <div id="channelView" style="display:none; flex:1; flex-direction:column;">
+      <div class="channel-header">
+        <div class="channel-header-left">
+          <span class="hash">#</span>
+          <span class="name" id="channelName">general</span>
+        </div>
+        <div class="channel-header-right">
+          <div class="call-indicator" id="callIndicator" style="display:none;">
+            <div class="dot"></div>
+            <div class="call-peers" id="callPeersAvatars"></div>
+            <span id="callPeersCount"></span>
+          </div>
+          <button class="call-btn join" id="callBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            Join Call
+          </button>
+          <button class="users-btn" id="usersBtn" title="Toggle members">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="content-area">
+        <div class="messages-container">
+          <div class="messages" id="messages"></div>
+          <div class="typing-indicator" id="typingIndicator"></div>
+          <div class="message-input-area">
+            <div class="message-input-wrap">
+              <textarea id="messageInput" placeholder="Type a message..." rows="1"></textarea>
+              <button class="send-btn" id="sendBtn" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="users-panel" id="usersPanel">
+          <h3>Members</h3>
+          <div id="usersList"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modals -->
+<div class="modal-overlay" id="createChannelModal">
+  <div class="modal">
+    <h2>Create Channel</h2>
+    <input type="text" id="newChannelInput" placeholder="Channel name" maxlength="30" autocomplete="off">
+    <div class="modal-actions">
+      <button class="modal-btn cancel" id="cancelCreateChannel">Cancel</button>
+      <button class="modal-btn confirm" id="confirmCreateChannel">Create</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="editNameModal">
+  <div class="modal">
+    <h2>Edit Your Name</h2>
+    <input type="text" id="newNameInput" placeholder="Enter your name" maxlength="30" autocomplete="off">
+    <div class="modal-actions">
+      <button class="modal-btn cancel" id="cancelEditName">Cancel</button>
+      <button class="modal-btn confirm" id="confirmEditName">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="remote-audio"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ── State ──
+  let userId = localStorage.getItem('cc_userId') || '';
+  let userName = localStorage.getItem('cc_userName') || '';
+  let currentChannel = '';
+  let channels = [];
+  let users = [];
+  let callPeers = [];
+  let inCall = false;
+  let ws = null;
+  let localStream = null;
+  const peerConnections = {}; // peerId -> RTCPeerConnection
+  const remoteAudios = {};   // peerId -> audio element
+  let lastTypingSent = 0;
+  let typingUsers = {};
+
+  const iceConfig = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' }
+    ]
+  };
+
+  // ── DOM refs ──
+  const $ = (sel) => document.querySelector(sel);
+  const channelListEl = $('#channelList');
+  const messagesEl = $('#messages');
+  const messageInput = $('#messageInput');
+  const sendBtn = $('#sendBtn');
+  const channelNameEl = $('#channelName');
+  const welcomeScreen = $('#welcomeScreen');
+  const channelView = $('#channelView');
+  const userNameDisplay = $('#userNameDisplay');
+  const userAvatar = $('#userAvatar');
+  const usersPanel = $('#usersPanel');
+  const usersBtn = $('#usersBtn');
+  const usersList = $('#usersList');
+  const callBtn = $('#callBtn');
+  const callIndicator = $('#callIndicator');
+  const callPeersAvatars = $('#callPeersAvatars');
+  const callPeersCount = $('#callPeersCount');
+  const typingIndicator = $('#typingIndicator');
+  const connectionBar = $('#connectionBar');
+
+  // ── Helpers ──
+  function getInitials(name) {
+    const parts = name.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return name.slice(0, 2).toUpperCase();
+  }
+
+  function formatTime(ts) {
+    const d = new Date(ts);
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function autoResize(textarea) {
+    textarea.style.height = 'auto';
+    textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+  }
+
+  // ── Avatar colors by user id ──
+  const avatarColors = [
+    '#C96442', '#6B8E6B', '#5B7FBD', '#9B6BB5', '#BD7B5B',
+    '#5BA3A3', '#B5736B', '#7B8B5B', '#8B6BAD', '#AD8B5B'
+  ];
+
+  function getAvatarColor(id) {
+    let hash = 0;
+    for (let i = 0; i < id.length; i++) hash = ((hash << 5) - hash + id.charCodeAt(i)) | 0;
+    return avatarColors[Math.abs(hash) % avatarColors.length];
+  }
+
+  // ── WebSocket ──
+  let reconnectAttempts = 0;
+  let reconnectTimer = null;
+  let useInsecureWS = false;
+
+  function getWSUrl() {
+    const params = new URLSearchParams();
+    if (userId) params.set('id', userId);
+    if (userName) params.set('name', userName);
+
+    // If we're on HTTPS but WSS failed before, fall back to ws:// on port 8080
+    if (useInsecureWS) {
+      const host = location.hostname + ':8080';
+      return `ws://${host}/ws?${params}`;
+    }
+
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${proto}//${location.host}/ws?${params}`;
+  }
+
+  function connect() {
+    const url = getWSUrl();
+    ws = new WebSocket(url);
+
+    let didOpen = false;
+
+    ws.onopen = () => {
+      didOpen = true;
+      reconnectAttempts = 0;
+      connectionBar.className = 'connection-bar';
+      connectionBar.style.display = 'none';
+
+      if (currentChannel) {
+        ws.send(JSON.stringify({ type: 'join_channel', channel: currentChannel }));
+      }
+    };
+
+    ws.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      handleMessage(msg);
+    };
+
+    ws.onclose = () => {
+      cleanupCall();
+
+      // If WSS never opened and we haven't tried insecure yet, try ws://
+      if (!didOpen && !useInsecureWS && location.protocol === 'https:') {
+        console.log('WSS failed, falling back to WS on port 8080');
+        useInsecureWS = true;
+        reconnectAttempts = 0;
+      }
+
+      scheduleReconnect();
+    };
+
+    ws.onerror = () => {};
+  }
+
+  function scheduleReconnect() {
+    reconnectAttempts++;
+    const delay = Math.min(1000 * Math.pow(2, reconnectAttempts - 1), 15000);
+    connectionBar.textContent = 'Reconnecting...';
+    connectionBar.className = 'connection-bar reconnecting';
+
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(connect, delay);
+  }
+
+  function send(obj) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(obj));
+    }
+  }
+
+  // ── Message handler ──
+  function handleMessage(msg) {
+    switch (msg.type) {
+      case 'user_update':
+        userId = msg.userId;
+        userName = msg.userName;
+        localStorage.setItem('cc_userId', userId);
+        localStorage.setItem('cc_userName', userName);
+        updateUserPanel();
+        break;
+
+      case 'channel_list':
+        channels = msg.data || [];
+        channels.sort((a, b) => {
+          if (a.id === 'general') return -1;
+          if (b.id === 'general') return 1;
+          return a.name.localeCompare(b.name);
+        });
+        renderChannels();
+        break;
+
+      case 'history': {
+        const msgs = msg.data || [];
+        messagesEl.innerHTML = '';
+        let lastUid = '', lastTime = 0;
+        msgs.forEach(m => {
+          const compact = m.userId === lastUid && (m.timestamp - lastTime) < 120000;
+          appendMessage(m, compact);
+          lastUid = m.userId;
+          lastTime = m.timestamp;
+        });
+        scrollToBottom();
+        break;
+      }
+
+      case 'chat_message': {
+        const m = msg.data;
+        // Check if compact
+        const lastMsg = messagesEl.lastElementChild;
+        let compact = false;
+        if (lastMsg && lastMsg.dataset.userId === m.userId && !lastMsg.classList.contains('msg-system')) {
+          const prevTime = parseInt(lastMsg.dataset.time || '0');
+          if (m.timestamp - prevTime < 120000) compact = true;
+        }
+        appendMessage(m, compact);
+        scrollToBottom();
+        break;
+      }
+
+      case 'system':
+        appendSystemMessage(msg.content);
+        scrollToBottom();
+        break;
+
+      case 'user_list':
+        if (msg.channel === currentChannel) {
+          users = msg.data || [];
+          renderUsers();
+        }
+        break;
+
+      case 'call_status':
+        if (msg.channel === currentChannel) {
+          callPeers = msg.data || [];
+          updateCallUI();
+
+          // If we're in the call, handle new peers
+          if (inCall) reconcilePeers();
+        }
+        break;
+
+      case 'random_name':
+        userName = msg.userName;
+        localStorage.setItem('cc_userName', userName);
+        updateUserPanel();
+        break;
+
+      case 'rtc_offer':
+        handleRTCOffer(msg);
+        break;
+
+      case 'rtc_answer':
+        handleRTCAnswer(msg);
+        break;
+
+      case 'rtc_candidate':
+        handleRTCCandidate(msg);
+        break;
+
+      case 'typing':
+        if (msg.userId !== userId && msg.channel === currentChannel) {
+          typingUsers[msg.userId] = { name: msg.userName, time: Date.now() };
+          renderTyping();
+        }
+        break;
+    }
+  }
+
+  // ── Render channels ──
+  function renderChannels() {
+    channelListEl.innerHTML = '';
+    channels.forEach(ch => {
+      const div = document.createElement('div');
+      div.className = 'channel-item' + (ch.id === currentChannel ? ' active' : '');
+      div.innerHTML = `
+        <span class="hash">#</span>
+        <span class="name">${escapeHtml(ch.name)}</span>
+        <span class="badges">
+          ${ch.userCount > 0 ? `<span class="badge badge-users">${ch.userCount}</span>` : ''}
+          ${ch.callCount > 0 ? `<span class="badge badge-call">${ch.callCount} in call</span>` : ''}
+        </span>
+      `;
+      div.addEventListener('click', () => joinChannel(ch.id, ch.name));
+      channelListEl.appendChild(div);
+    });
+  }
+
+  function joinChannel(id, name) {
+    if (id === currentChannel) return;
+
+    // Leave call if in one
+    if (inCall) leaveCall();
+
+    currentChannel = id;
+    channelNameEl.textContent = name;
+    welcomeScreen.style.display = 'none';
+    channelView.style.display = 'flex';
+    messagesEl.innerHTML = '';
+
+    send({ type: 'join_channel', channel: id });
+    renderChannels();
+    closeSidebar();
+  }
+
+  // ── Render messages ──
+  function appendMessage(m, compact) {
+    const div = document.createElement('div');
+
+    if (compact) {
+      div.className = 'msg compact';
+      div.style.position = 'relative';
+      div.innerHTML = `
+        <span class="msg-compact-time">${formatTime(m.timestamp)}</span>
+        <div class="msg-body">
+          <div class="msg-text">${escapeHtml(m.content)}</div>
+        </div>
+      `;
+    } else {
+      div.className = 'msg';
+      const color = getAvatarColor(m.userId);
+      div.innerHTML = `
+        <div class="msg-avatar" style="background:${color}15;color:${color}">${getInitials(m.userName)}</div>
+        <div class="msg-body">
+          <div class="msg-header">
+            <span class="msg-author">${escapeHtml(m.userName)}</span>
+            <span class="msg-time">${formatTime(m.timestamp)}</span>
+          </div>
+          <div class="msg-text">${escapeHtml(m.content)}</div>
+        </div>
+      `;
+    }
+
+    div.dataset.userId = m.userId;
+    div.dataset.time = m.timestamp;
+    messagesEl.appendChild(div);
+  }
+
+  function appendSystemMessage(text) {
+    const div = document.createElement('div');
+    div.className = 'msg-system';
+    div.textContent = text;
+    messagesEl.appendChild(div);
+  }
+
+  function scrollToBottom() {
+    requestAnimationFrame(() => {
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    });
+  }
+
+  // ── Render users ──
+  function renderUsers() {
+    const inCallUsers = users.filter(u => u.inCall);
+    const onlineUsers = users.filter(u => !u.inCall);
+
+    let html = '';
+
+    if (inCallUsers.length > 0) {
+      html += `<h3 style="color:var(--green);">In Call &mdash; ${inCallUsers.length}</h3>`;
+      inCallUsers.forEach(u => {
+        const color = getAvatarColor(u.id);
+        html += `
+          <div class="user-item">
+            <div class="user-item-avatar" style="background:${color}15;color:${color}">${getInitials(u.name)}</div>
+            <span class="user-item-name">${escapeHtml(u.name)}${u.id === userId ? ' (you)' : ''}</span>
+            <span class="user-item-call-icon">&#9742;</span>
+          </div>`;
+      });
+      html += '<h3 style="margin-top:14px;">Online</h3>';
+    }
+
+    onlineUsers.forEach(u => {
+      const color = getAvatarColor(u.id);
+      html += `
+        <div class="user-item">
+          <div class="user-item-avatar" style="background:${color}15;color:${color}">${getInitials(u.name)}</div>
+          <span class="user-item-name">${escapeHtml(u.name)}${u.id === userId ? ' (you)' : ''}</span>
+        </div>`;
+    });
+
+    usersList.innerHTML = html;
+  }
+
+  // ── Typing ──
+  function renderTyping() {
+    const now = Date.now();
+    const active = Object.entries(typingUsers)
+      .filter(([_, v]) => now - v.time < 3000)
+      .map(([_, v]) => v.name);
+
+    if (active.length === 0) {
+      typingIndicator.textContent = '';
+    } else if (active.length === 1) {
+      typingIndicator.textContent = `${active[0]} is typing...`;
+    } else if (active.length <= 3) {
+      typingIndicator.textContent = `${active.join(', ')} are typing...`;
+    } else {
+      typingIndicator.textContent = 'Several people are typing...';
+    }
+  }
+
+  setInterval(() => renderTyping(), 1000);
+
+  // ── User panel ──
+  function updateUserPanel() {
+    userNameDisplay.textContent = userName;
+    userAvatar.textContent = getInitials(userName);
+    userAvatar.style.background = getAvatarColor(userId);
+  }
+
+  // ── Call UI ──
+  function updateCallUI() {
+    const amInCall = callPeers.some(p => p.id === userId);
+    // Only update inCall from server state if we're not mid-join
+    // (localStream being set means we initiated a join)
+    if (!localStream) inCall = amInCall;
+
+    if (callPeers.length > 0) {
+      callIndicator.style.display = 'flex';
+      callPeersAvatars.innerHTML = callPeers.slice(0, 5).map(p => {
+        const c = getAvatarColor(p.id);
+        return `<div class="call-peer-avatar" style="background:${c}20;color:${c}">${getInitials(p.name)}</div>`;
+      }).join('');
+      callPeersCount.textContent = callPeers.length + ' in call';
+    } else {
+      callIndicator.style.display = 'none';
+    }
+
+    if (amInCall) {
+      callBtn.className = 'call-btn leave';
+      callBtn.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        Leave Call`;
+    } else {
+      callBtn.className = 'call-btn join';
+      callBtn.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        Join Call`;
+    }
+
+    renderUsers();
+  }
+
+  // ── WebRTC Audio ──
+  async function joinCall() {
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (err) {
+      alert('Microphone access denied. Please allow microphone access to join the call.');
+      return;
+    }
+
+    inCall = true;
+    send({ type: 'call_join', channel: currentChannel });
+  }
+
+  function leaveCall() {
+    send({ type: 'call_leave', channel: currentChannel });
+    cleanupCall();
+  }
+
+  function cleanupCall() {
+    inCall = false;
+    if (localStream) {
+      localStream.getTracks().forEach(t => t.stop());
+      localStream = null;
+    }
+    Object.keys(peerConnections).forEach(pid => closePeer(pid));
+    updateCallUI();
+  }
+
+  function closePeer(pid) {
+    if (peerConnections[pid]) {
+      peerConnections[pid].close();
+      delete peerConnections[pid];
+    }
+    if (remoteAudios[pid]) {
+      remoteAudios[pid].remove();
+      delete remoteAudios[pid];
+    }
+  }
+
+  function reconcilePeers() {
+    if (!inCall || !localStream) return;
+
+    const peerIds = callPeers.filter(p => p.id !== userId).map(p => p.id);
+
+    // Remove stale connections
+    Object.keys(peerConnections).forEach(pid => {
+      if (!peerIds.includes(pid)) closePeer(pid);
+    });
+
+    // Only the user with the lower ID initiates the offer to avoid glare
+    // (both sides sending offers simultaneously). The other side will
+    // create its connection when it receives the offer in handleRTCOffer.
+    peerIds.forEach(pid => {
+      if (!peerConnections[pid] && userId < pid) {
+        createPeerConnection(pid, true);
+      }
+    });
+  }
+
+  async function createPeerConnection(targetId, initiator) {
+    const pc = new RTCPeerConnection(iceConfig);
+    peerConnections[targetId] = pc;
+
+    localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+    pc.onicecandidate = (e) => {
+      if (e.candidate) {
+        send({
+          type: 'rtc_candidate',
+          targetId: targetId,
+          data: JSON.stringify(e.candidate)
+        });
+      }
+    };
+
+    pc.ontrack = (e) => {
+      if (!remoteAudios[targetId]) {
+        const audio = document.createElement('audio');
+        audio.autoplay = true;
+        audio.id = 'audio-' + targetId;
+        document.getElementById('remote-audio').appendChild(audio);
+        remoteAudios[targetId] = audio;
+      }
+      remoteAudios[targetId].srcObject = e.streams[0];
+    };
+
+    pc.oniceconnectionstatechange = () => {
+      if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed') {
+        closePeer(targetId);
+      }
+    };
+
+    if (initiator) {
+      try {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        send({
+          type: 'rtc_offer',
+          targetId: targetId,
+          data: JSON.stringify(offer)
+        });
+      } catch (err) {
+        console.error('Error creating offer:', err);
+        closePeer(targetId);
+      }
+    }
+
+    return pc;
+  }
+
+  async function handleRTCOffer(msg) {
+    if (!inCall || !localStream) return;
+
+    let pc = peerConnections[msg.userId];
+    if (!pc) {
+      pc = await createPeerConnection(msg.userId, false);
+    }
+
+    try {
+      const offer = JSON.parse(msg.data);
+      await pc.setRemoteDescription(new RTCSessionDescription(offer));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      send({
+        type: 'rtc_answer',
+        targetId: msg.userId,
+        data: JSON.stringify(answer)
+      });
+    } catch (err) {
+      console.error('Error handling offer:', err);
+    }
+  }
+
+  async function handleRTCAnswer(msg) {
+    const pc = peerConnections[msg.userId];
+    if (!pc) return;
+    try {
+      const answer = JSON.parse(msg.data);
+      await pc.setRemoteDescription(new RTCSessionDescription(answer));
+    } catch (err) {
+      console.error('Error handling answer:', err);
+    }
+  }
+
+  async function handleRTCCandidate(msg) {
+    const pc = peerConnections[msg.userId];
+    if (!pc) return;
+    try {
+      const candidate = JSON.parse(msg.data);
+      await pc.addIceCandidate(new RTCIceCandidate(candidate));
+    } catch (err) {
+      console.error('Error adding ICE candidate:', err);
+    }
+  }
+
+  // ── Event Listeners ──
+
+  // Send message
+  sendBtn.addEventListener('click', sendMessage);
+
+  messageInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  messageInput.addEventListener('input', () => {
+    autoResize(messageInput);
+    sendBtn.disabled = !messageInput.value.trim();
+
+    // Throttle typing indicator to once per 2s
+    const now = Date.now();
+    if (now - lastTypingSent > 2000) {
+      send({ type: 'typing', channel: currentChannel });
+      lastTypingSent = now;
+    }
+  });
+
+  function sendMessage() {
+    const text = messageInput.value.trim();
+    if (!text || !currentChannel) return;
+
+    send({ type: 'chat_message', content: text, channel: currentChannel });
+    messageInput.value = '';
+    messageInput.style.height = 'auto';
+    sendBtn.disabled = true;
+    messageInput.focus();
+    // Scroll after server echoes the message back (small delay for round-trip)
+    setTimeout(scrollToBottom, 150);
+  }
+
+  // Create channel
+  $('#createChannelBtn').addEventListener('click', () => {
+    $('#createChannelModal').classList.add('open');
+    $('#newChannelInput').value = '';
+    setTimeout(() => $('#newChannelInput').focus(), 100);
+  });
+
+  $('#cancelCreateChannel').addEventListener('click', () => {
+    $('#createChannelModal').classList.remove('open');
+  });
+
+  $('#confirmCreateChannel').addEventListener('click', () => {
+    const name = $('#newChannelInput').value.trim();
+    if (name) {
+      send({ type: 'create_channel', content: name });
+      $('#createChannelModal').classList.remove('open');
+    }
+  });
+
+  $('#newChannelInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      $('#confirmCreateChannel').click();
+    }
+    if (e.key === 'Escape') $('#createChannelModal').classList.remove('open');
+  });
+
+  // Edit name
+  $('#editNameBtn').addEventListener('click', () => {
+    $('#editNameModal').classList.add('open');
+    $('#newNameInput').value = userName;
+    setTimeout(() => { $('#newNameInput').focus(); $('#newNameInput').select(); }, 100);
+  });
+
+  $('#cancelEditName').addEventListener('click', () => {
+    $('#editNameModal').classList.remove('open');
+  });
+
+  $('#confirmEditName').addEventListener('click', () => {
+    const name = $('#newNameInput').value.trim();
+    if (name && name !== userName) {
+      userName = name;
+      localStorage.setItem('cc_userName', userName);
+      send({ type: 'user_update', userName: name });
+      updateUserPanel();
+    }
+    $('#editNameModal').classList.remove('open');
+  });
+
+  $('#newNameInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      $('#confirmEditName').click();
+    }
+    if (e.key === 'Escape') $('#editNameModal').classList.remove('open');
+  });
+
+  // Close modals on backdrop click
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) overlay.classList.remove('open');
+    });
+  });
+
+  // Call button
+  callBtn.addEventListener('click', () => {
+    if (inCall) {
+      leaveCall();
+    } else {
+      joinCall();
+    }
+  });
+
+  // Users panel toggle
+  usersBtn.addEventListener('click', () => {
+    usersPanel.classList.toggle('open');
+    usersBtn.classList.toggle('active');
+  });
+
+  // Mobile sidebar
+  $('#menuBtn').addEventListener('click', () => {
+    $('#sidebar').classList.add('open');
+    $('#sidebarBackdrop').classList.add('open');
+  });
+
+  function closeSidebar() {
+    $('#sidebar').classList.remove('open');
+    $('#sidebarBackdrop').classList.remove('open');
+  }
+
+  $('#sidebarBackdrop').addEventListener('click', closeSidebar);
+
+  // ── Mobile keyboard handling ──
+  const appEl = document.querySelector('.app');
+  let keyboardOpen = false;
+
+  if (window.visualViewport) {
+    let rafPending = false;
+
+    function syncViewportHeight() {
+      const vv = window.visualViewport;
+      appEl.style.height = vv.height + 'px';
+
+      // iOS Safari sometimes scrolls the fixed body — undo it
+      if (vv.offsetTop > 0) window.scrollTo(0, 0);
+
+      if (!rafPending) {
+        rafPending = true;
+        requestAnimationFrame(() => {
+          rafPending = false;
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+        });
+      }
+    }
+
+    window.visualViewport.addEventListener('resize', () => {
+      const wasOpen = keyboardOpen;
+      keyboardOpen = window.visualViewport.height < window.innerHeight * 0.75;
+      syncViewportHeight();
+    });
+
+    window.visualViewport.addEventListener('scroll', () => {
+      if (window.visualViewport.offsetTop > 0) window.scrollTo(0, 0);
+    });
+
+    syncViewportHeight();
+  }
+
+  messageInput.addEventListener('focus', () => {
+    // Wait for keyboard open animation to finish, then re-sync
+    setTimeout(() => {
+      if (window.visualViewport) {
+        appEl.style.height = window.visualViewport.height + 'px';
+      }
+      scrollToBottom();
+    }, 400);
+  });
+
+  // ── Init ──
+  connect();
+})();
+</script>
+</body>
+</html>
